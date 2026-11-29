@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎄 館員後台 - 聖誕精靈出任務（東湖分館）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    header {
+      background: #12365a;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .wrap {
+      max-width: 1000px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .stat .num {
+      font-size: 28px;
+      font-weight: 900;
+      color: #12365a;
+      margin-top: 6px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 20px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: 16px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    button {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #12365a;
+      color: #fff;
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-green { background: #15803d; }
+    .btn-red { background: #dc2626; }
+    .btn-amber { background: #d97706; }
+    .btn-light { background: #e2e8f0; color: #0f172a; }
+    .hidden { display: none; }
+    .task-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .chk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      line-height: 1.45;
+    }
+    .chk-item.checked {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #14532d;
+    }
+    .chk-item input {
+      margin-top: 2px;
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      accent-color: #15803d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .b-wait { background: #fef3c7; color: #92400e; }
+    .b-ready { background: #dcfce7; color: #166534; }
+    .b-done { background: #e2e8f0; color: #334155; }
+    .sync-status {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div style="font-size: 20px; font-weight: 900;">🎄 館員過卡後台｜聖誕精靈出任務（東湖分館）</div>
+      <div id="sync-status" class="sync-status">雲端資料庫已連線，可跨裝置即時同步</div>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button class="btn-amber" onclick="syncFromCloud(true)">🔄 重新同步雲端</button>
+      <button class="btn-green" onclick="exportExcel()">📊 匯出 Excel 報表</button>
+      <a href="./index.html" style="color: #fde68a; text-decoration: none; font-weight: bold; font-size: 14px; align-self: center; margin-left: 4px;">前往讀者查詢頁 →</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat">
+        <div style="font-size: 13px; color: #64748b; font-weight: bold;">已建檔卡片數</div>
+        <div id="st-total" class="num">0</div>
+      </div>
+      <div class="stat">
+        <div style="font-size: 13px; color: #64748b; font-weight: bold;">已達標（滿 4 項）</div>
+        <div id="st-ready" class="num" style="color: #15803d;">0</div>
+      </div>
+      <div class="stat">
+        <div style="font-size: 13px; color: #64748b; font-weight: bold;">已領取造型氣球</div>
+        <div id="st-claimed" class="num" style="color: #d97706;">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 6px; font-size: 18px;">🔍 讀取或建立卡片條碼號</h2>
+      <p style="margin: 0; font-size: 13px; color: #64748b;">輸入卡片上的條碼號（例如：XMAS001）；若尚未建檔，按下「讀取 / 新增」會直接建立新紀錄。</p>
+      <div class="row">
+        <input type="text" id="admin-id" placeholder="輸入條碼號，例如：XMAS001" onkeydown="if(event.key==='Enter') loadCard()">
+        <button onclick="loadCard()">讀取 / 新增</button>
+      </div>
+
+      <div id="editor" class="hidden" style="margin-top: 20px; border-top: 2px dashed #e2e8f0; padding-top: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <span style="font-size: 12px; color: #64748b; font-weight: bold;">目前編輯條碼號</span>
+            <div id="cur-id" style="font-size: 24px; font-weight: 900; font-family: monospace;"></div>
+          </div>
+          <div id="cur-status"></div>
+        </div>
+
+        <div id="chk-list" class="task-grid"></div>
+
+        <div class="row">
+          <button id="claim-btn" class="btn-amber" onclick="toggleClaim()">🎈 標記已領取造型氣球</button>
+          <button class="btn-light" onclick="clearCurrent()">清除此卡勾選</button>
+          <button class="btn-red" onclick="deleteCurrent()">刪除此卡紀錄</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0; font-size: 18px;">📋 所有卡片進度總覽（5 選 4 兌換氣球）</h2>
+        <input type="text" id="filter-txt" placeholder="篩選條碼號..." oninput="renderTable()" style="max-width: 220px; min-width: 160px; padding: 8px 12px; font-size: 14px;">
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>條碼號</th>
+              <th>完成任務數</th>
+              <th>完成項目</th>
+              <th>氣球兌換狀態</th>
+              <th>最後更新</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="list-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwor5xk2ceqsWai6lz68sfnjyoxGmZaC_RtPY1BFzX57QqrDu6sJsdylp2MheEJfhr9/exec';
+    const STORAGE_KEY = 'lib_xmas_db';
+    const TARGET_GOAL = 4;
+
+    const TASKS = [
+      { id: 't1', short: '任務1', title: '1. 參加任一場林老師或英語說故事活動（不含12月20日的活動）' },
+      { id: 't2', short: '任務2', title: '2. 全程參與12月20日「Christmas Wonder 聖誕魔法故事屋」' },
+      { id: 't3', short: '任務3', title: '3. 借閱一本或尋找一本聖誕節電子書（需出示畫面）' },
+      { id: 't4', short: '任務4', title: '4. 於活動期間使用手機APP借書功能借閱5本書' },
+      { id: 't5', short: '任務5', title: '5. 活動期間累積借書量達15本' }
+    ];
+
+    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    let currentId = '';
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function nowText() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function normalizeRecord(rec) {
+      const validIds = TASKS.map(t => t.id);
+      const completed = Array.from(new Set((rec && Array.isArray(rec.completed) ? rec.completed : []).filter(id => validIds.includes(id))));
+      return {
+        completed,
+        claimed: Boolean(rec && rec.claimed),
+        updatedAt: (rec && rec.updatedAt) || nowText()
+      };
+    }
+
+    async function pushToCloud(id, record) {
+      if (!GAS_URL || GAS_URL === 'YOUR_GAS_WEB_APP_URL') return;
+      const statusEl = document.getElementById('sync-status');
+      statusEl.textContent = '正在同步至雲端...';
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsert', cardId: id, record })
+        });
+        statusEl.textContent = `已同步至雲端（${nowText()}）`;
+      } catch (err) {
+        statusEl.textContent = '雲端同步暫時失敗，已先儲存於本機';
+      }
+    }
+
+    async function deleteFromCloud(id) {
+      if (!GAS_URL || GAS_URL === 'YOUR_GAS_WEB_APP_URL') return;
+      const statusEl = document.getElementById('sync-status');
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', cardId: id })
+        });
+        statusEl.textContent = `已同步刪除雲端紀錄（${nowText()}）`;
+      } catch (err) {
+        statusEl.textContent = '雲端刪除同步失敗，已於本機移除';
+      }
+    }
+
+    async function syncFromCloud(showAlert = false) {
+      if (!GAS_URL || GAS_URL === 'YOUR_GAS_WEB_APP_URL') return;
+      const statusEl = document.getElementById('sync-status');
+      statusEl.textContent = '正在從雲端讀取最新資料...';
+      try {
+        const res = await fetch(`${GAS_URL}?all=1&t=${Date.now()}`);
+        const json = await res.json();
+        if (json && json.ok && json.records && typeof json.records === 'object') {
+          const merged = {};
+          Object.keys(json.records).forEach(k => {
+            merged[k.toUpperCase()] = normalizeRecord(json.records[k]);
+          });
+          db = merged;
+          saveLocal();
+          renderStats();
+          renderTable();
+          if (currentId && db[currentId]) renderEditor();
+          statusEl.textContent = `雲端同步完成（${nowText()}）`;
+          if (showAlert) alert('已同步雲端最新資料！');
+        } else {
+          statusEl.textContent = '雲端尚無紀錄或回傳格式未包含總表，顯示目前資料';
+          if (showAlert) alert('雲端目前沒有額外紀錄可更新。');
+        }
+      } catch (err) {
+        statusEl.textContent = '無法連線雲端，目前顯示本機紀錄';
+        if (showAlert) alert('目前無法連線到雲端資料庫，請稍後再試。');
+      }
+    }
+
+    function renderStats() {
+      const entries = Object.values(db);
+      const total = entries.length;
+      const ready = entries.filter(r => normalizeRecord(r).completed.length >= TARGET_GOAL).length;
+      const claimed = entries.filter(r => Boolean(r && r.claimed)).length;
+      document.getElementById('st-total').textContent = total;
+      document.getElementById('st-ready').textContent = ready;
+      document.getElementById('st-claimed').textContent = claimed;
+    }
+
+    function loadCard(targetId = '') {
+      const raw = targetId || document.getElementById('admin-id').value;
+      const id = raw.trim().toUpperCase();
+      if (!id) return alert('請先輸入卡片條碼號！');
+      currentId = id;
+      document.getElementById('admin-id').value = id;
+      if (!db[id]) {
+        db[id] = { completed: [], claimed: false, updatedAt: nowText() };
+        saveLocal();
+        pushToCloud(id, db[id]);
+      } else {
+        db[id] = normalizeRecord(db[id]);
+      }
+      renderEditor();
+      renderStats();
+      renderTable();
+    }
+
+    function renderEditor() {
+      if (!currentId || !db[currentId]) return;
+      const rec = normalizeRecord(db[currentId]);
+      db[currentId] = rec;
+
+      document.getElementById('editor').classList.remove('hidden');
+      document.getElementById('cur-id').textContent = currentId;
+
+      const count = rec.completed.length;
+      const statusEl = document.getElementById('cur-status');
+      if (rec.claimed) {
+        statusEl.innerHTML = `<span class="badge b-done">🎈 已領取造型氣球（${count}/${TASKS.length} 項）</span>`;
+      } else if (count >= TARGET_GOAL) {
+        statusEl.innerHTML = `<span class="badge b-ready">✅ 已達標（${count}/${TASKS.length} 項，可於 12/20 14:00-16:00 領氣球）</span>`;
+      } else {
+        statusEl.innerHTML = `<span class="badge b-wait">進行中（${count}/${TARGET_GOAL} 項達標，共 ${TASKS.length} 項）</span>`;
+      }
+
+      document.getElementById('chk-list').innerHTML = TASKS.map(t => {
+        const checked = rec.completed.includes(t.id);
+        return `
+          <label class="chk-item ${checked ? 'checked' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTask('${t.id}', this.checked)">
+            <span>${t.title}</span>
+          </label>`;
+      }).join('');
+
+      const claimBtn = document.getElementById('claim-btn');
+      claimBtn.textContent = rec.claimed ? '↩️ 取消「已領取氣球」標記' : '🎈 標記已領取造型氣球';
+    }
+
+    function toggleTask(taskId, isChecked) {
+      if (!currentId) return;
+      const rec = normalizeRecord(db[currentId]);
+      if (isChecked) {
+        if (!rec.completed.includes(taskId)) rec.completed.push(taskId);
+      } else {
+        rec.completed = rec.completed.filter(id => id !== taskId);
+      }
+      rec.updatedAt = nowText();
+      db[currentId] = rec;
+      saveLocal();
+      renderEditor();
+      renderStats();
+      renderTable();
+      pushToCloud(currentId, rec);
+    }
+
+    function toggleClaim() {
+      if (!currentId) return;
+      const rec = normalizeRecord(db[currentId]);
+      if (!rec.claimed && rec.completed.length < TARGET_GOAL) {
+        const ok = confirm(`此卡目前只完成 ${rec.completed.length} 項（未滿 ${TARGET_GOAL} 項），確定仍要標記已領取造型氣球嗎？`);
+        if (!ok) return;
+      }
+      rec.claimed = !rec.claimed;
+      rec.updatedAt = nowText();
+      db[currentId] = rec;
+      saveLocal();
+      renderEditor();
+      renderStats();
+      renderTable();
+      pushToCloud(currentId, rec);
+    }
+
+    function clearCurrent() {
+      if (!currentId) return;
+      if (!confirm(`確定要清除 ${currentId} 的所有任務勾選與領取狀態嗎？`)) return;
+      db[currentId] = { completed: [], claimed: false, updatedAt: nowText() };
+      saveLocal();
+      renderEditor();
+      renderStats();
+      renderTable();
+      pushToCloud(currentId, db[currentId]);
+    }
+
+    function deleteCurrent() {
+      if (!currentId) return;
+      if (!confirm(`確定要完全刪除 ${currentId} 這張卡片的紀錄嗎？`)) return;
+      const delId = currentId;
+      delete db[delId];
+      currentId = '';
+      saveLocal();
+      document.getElementById('editor').classList.add('hidden');
+      renderStats();
+      renderTable();
+      deleteFromCloud(delId);
+    }
+
+    function renderTable() {
+      const keyword = document.getElementById('filter-txt').value.trim().toUpperCase();
+      const ids = Object.keys(db).filter(id => id.includes(keyword)).sort();
+      const tbody = document.getElementById('list-body');
+
+      if (!ids.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #64748b; padding: 24px;">目前沒有符合的卡片紀錄</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = ids.map(id => {
+        const rec = normalizeRecord(db[id]);
+        const count = rec.completed.length;
+        const doneNames = TASKS.filter(t => rec.completed.includes(t.id)).map(t => t.short).join('、') || '無';
+
+        let badgeHtml = `<span class="badge b-wait">未達標（差 ${Math.max(TARGET_GOAL - count, 0)} 項）</span>`;
+        if (rec.claimed) badgeHtml = `<span class="badge b-done">🎈 已領氣球</span>`;
+        else if (count >= TARGET_GOAL) badgeHtml = `<span class="badge b-ready">✅ 可領氣球</span>`;
+
+        return `
+          <tr>
+            <td style="font-family: monospace; font-weight: bold;">${id}</td>
+            <td><strong>${count}</strong> / ${TASKS.length}</td>
+            <td style="font-size: 13px; color: #334155;">${doneNames}</td>
+            <td>${badgeHtml}</td>
+            <td style="font-size: 12px; color: #64748b;">${rec.updatedAt || '-'}</td>
+            <td><button class="btn-light" style="padding: 6px 12px; font-size: 12px;" onclick="loadCard('${id}')">編輯</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function exportExcel() {
+      const ids = Object.keys(db).sort();
+      if (!ids.length) return alert('目前沒有可匯出的卡片資料！');
+
+      const header = [
+        '條碼號',
+        '完成任務數',
+        '是否達標(5選4)',
+        '是否已領造型氣球',
+        ...TASKS.map(t => t.title),
+        '最後更新時間'
+      ];
+
+      const rows = ids.map(id => {
+        const rec = normalizeRecord(db[id]);
+        const count = rec.completed.length;
+        return [
+          id,
+          `${count}/${TASKS.length}`,
+          count >= TARGET_GOAL ? '是' : '否',
+          rec.claimed ? '是' : '否',
+          ...TASKS.map(t => (rec.completed.includes(t.id) ? 'V' : '')),
+          rec.updatedAt || ''
+        ];
+      });
+
+      const tableHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <table border="1">
+            <tr>${header.map(h => `<th>${h}</th>`).join('')}</tr>
+            ${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
+          </table>
+        </body>
+        </html>`;
+
+      const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `東湖分館_聖誕精靈出任務_${nowText().slice(0, 10)}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    renderStats();
+    renderTable();
+    syncFromCloud(false);
+  </script>
+</body>
+</html>
